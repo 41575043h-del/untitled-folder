@@ -62,17 +62,25 @@ async function campusAnswer(q){
  return ['我目前能查校車、課表、失物、餐飲和分組報告。試試問「從和平到公館怎麼搭車？」'];
 }
 
+const campusSources=new Map([
+ ['academic',['臺師大教務處','https://www.aa.ntnu.edu.tw/']],
+ ['dorm',['學生住宿服務中心','https://dorm.sa.ntnu.edu.tw/']],
+ ['library',['臺師大圖書館','https://www.lib.ntnu.edu.tw/']],
+ ['bus',['接駁車與交通資訊','https://www.ga.ntnu.edu.tw/bus.html']],
+ ['campus',['臺師大官網','https://www.ntnu.edu.tw/']]
+]);
+
 function campusAssistant(cloud=Boolean(state.user&&state.aiReady)){
  const history=[];
  const enabled=state.user&&state.aiReady;
  const root=$('assistant');
- root.innerHTML=`<div class="bar"><h2>✦ 師大專屬 AI</h2><button id="clear-chat">清除對話</button></div>
+ root.innerHTML=`<div class="bar"><h2>✦ 師大助手</h2><button id="clear-chat">清除對話</button></div>
  <article>
  <div id="ai-mode"><button aria-pressed="${!cloud}">校園快查</button>
- <button aria-pressed="${cloud}">ChatGPT</button></div>
- <small id="ai-help">${cloud?'問題與最近 3 輪對話會送至 OpenAI。請勿輸入個資。回答可能有誤，校務資訊請以校方公告為準。':!state.aiReady?'ChatGPT 尚待管理員設定 API 金鑰，目前可使用校園快查。':!state.user?'登入後可使用 ChatGPT。校園快查免登入。':'校園快查使用站內資料，不會將問題送至 OpenAI。'} 切換模式或離開會清除對話。</small>
- <div role="log" id="chat-log"><p>${cloud?'嗨，我是師大日常的 AI 助理。想規劃選課、準備報告，還是安排讀書進度？':'嗨！我可以幫你查校車、課表、餐飲、失物和分組報告。'}</p></div>
- <div id="prompts">${cloud?'<button>怎麼安排大一選課？</button><button>幫我規劃分組報告</button><button>期中考怎麼準備？</button>':'<button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button>'}</div>
+ <button aria-pressed="${cloud}">師大助手</button></div>
+ <small id="ai-help">${cloud?'非校方服務，無法即時查公告。問題與最近 3 輪對話會送至 OpenAI。請勿輸入個資。回答可能有誤，校務資訊請以校方公告為準。':!state.aiReady?'師大助手尚待管理員設定 API 金鑰，目前可使用校園快查。':!state.user?'登入後可使用師大助手。校園快查免登入。':'校園快查使用站內資料，不會將問題送至 OpenAI。'} 切換模式或離開會清除對話。</small>
+ <div role="log" id="chat-log"><p>${cloud?'嗨，我是師大助手！我專門回答臺師大校務和校園生活問題。你想了解選課、住宿，還是校區交通？':'嗨！我可以幫你查校車、課表、餐飲、失物和分組報告。'}</p></div>
+ <div id="prompts">${cloud?'<button>師大加退選怎麼辦？</button><button>新生怎麼申請宿舍？</button><button>圖書館開館時間去哪查？</button><button>和平到公館怎麼搭校車？</button>':'<button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button>'}</div>
  <form id="ask-campus"><input aria-label="校園問題" maxlength="800" placeholder="輸入校園問題…" required autocomplete="off"><button class="primary">送出</button></form></article>`;
  const form=$('ask-campus'),input=form.querySelector('input'),log=$('chat-log');
  $('clear-chat').onclick=()=>campusAssistant(cloud);
@@ -93,13 +101,21 @@ function campusAssistant(cloud=Boolean(state.user&&state.aiReady)){
   log.append(mine,reply);log.scrollTop=log.scrollHeight;
   input.value='';input.disabled=form.querySelector('button').disabled=true;
   try{
-   let answer,route,label;
+   let answer,route,label,topic;
    if(cloud){
     const context=history.slice(-3).join('\n').slice(-3000);
-    ({answer}=await requestData({op:'chat',question:q,history:context}));
+    ({answer,topic}=await requestData({op:'chat',question:q,history:context}));
     history.push('學生：'+q+'\n助理：'+answer);
    }else [answer,route,label]=await campusAnswer(q);
    reply.textContent=answer;
+   if(cloud&&campusSources.has(topic)){
+    const [name,url]=campusSources.get(topic);
+    const source=document.createElement('a');
+    source.href=url;source.target='_blank';source.rel='noopener noreferrer';
+    source.textContent='查閱'+name+' ↗';
+    reply.append(document.createElement('br'),source);
+    if(topic==='bus')[route,label]=['bus','查看下一班校車'];
+   }
    if(route){
     const link=document.createElement('a');
     link.href='#'+route;link.textContent=label;

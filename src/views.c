@@ -27,7 +27,7 @@ const char *weekdays[]={"一","二","三","四","五","六","日"};
 static const struct {const char *key,*icon,*name,*description;} tools[]={
         {"home","⌂","今日總覽",""},
         {"course","▦","個人課表","安排每週的課程與教室"},
-        {"ai","✦","師大專屬 AI","問校車、課表與校園生活"},
+        {"ai","✦","師大助手","問校車、課表與校園生活"},
         {"food","⌖","美食地圖","探索校園周邊的好滋味"},
         {"lost","◎","失物招領","尋找遺失物與拾獲公告"},
         {"group","▧","分組報告","規劃分工與追蹤報告進度"},
@@ -85,7 +85,7 @@ static void home(sqlite3_str *out,const char *next){
         text(out,col(s,2));
         sqlite3_finalize(s);
     }else sqlite3_str_appendall(out,user?"今天沒有待上課程</h2>":"登入查看課表</h2>");
-    sqlite3_str_appendall(out,"</article><article><small>師大專屬 AI</small><h2><a href='#ai'>下一班校車幾點？</a>");
+    sqlite3_str_appendall(out,"</article><article><small>師大助手</small><h2><a href='#ai'>選課和住宿怎麼辦？</a>");
     sqlite3_str_appendall(out,"</h2></article></div>");
 }
 static void timetable(sqlite3_str *out){
