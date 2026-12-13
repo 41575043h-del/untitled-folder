@@ -23,24 +23,11 @@ static sqlite3_stmt *read_json(const char *sql,const char *json){
     sqlite3_bind_text(s,sqlite3_bind_parameter_index(s,"$model"),json,-1,SQLITE_STATIC);
     return s;
 }
-static void money(sqlite3_str *out,double amount){
-    char digits[64];
-    snprintf(digits,sizeof digits,"%.3f",amount);
-    char *end=digits+strlen(digits);
-    while(end>digits && end[-1]=='0')*--end=0;
-    if(end>digits && end[-1]=='.')*--end=0;
-    size_t whole=strcspn(digits,".");
-    sqlite3_str_appendall(out,"NT$ ");
-    for(size_t i=0;digits[i];i++){
-        if(i && i<whole && (whole-i)%3==0)sqlite3_str_appendchar(out,1,',');
-        sqlite3_str_appendchar(out,1,digits[i]);
-    }
-}
 const char *weekdays[]={"一","二","三","四","五","六","日"};
 static const struct {const char *key,*icon,*name,*description;} tools[]={
         {"home","⌂","今日總覽",""},
         {"course","▦","個人課表","安排每週的課程與教室"},
-        {"expense","▤","個人記帳","查看消費與每月支出"},
+        {"ai","✦","師大專屬 AI","問校車、課表與校園生活"},
         {"food","⌖","美食地圖","探索校園周邊的好滋味"},
         {"lost","◎","失物招領","尋找遺失物與拾獲公告"},
         {"group","▧","分組報告","規劃分工與追蹤報告進度"},
@@ -68,7 +55,7 @@ static void bus_page(Html *out){
         "<a href='https://www.ga.ntnu.edu.tw/bus.html' target='_blank' rel='noopener'>臺師大總務處校車公告</a>。</p>");
 }
 
-static void home(sqlite3_str *out,const char *summary,const char *next){
+static void home(sqlite3_str *out,const char *next){
     time_t local=time(NULL)+28800;
     struct tm date=*gmtime(&local);
     sqlite3_str_appendf(out,"<div class='hero'><div><small>%d月%d日星期%s</small>"
@@ -98,13 +85,7 @@ static void home(sqlite3_str *out,const char *summary,const char *next){
         text(out,col(s,2));
         sqlite3_finalize(s);
     }else sqlite3_str_appendall(out,user?"今天沒有待上課程</h2>":"登入查看課表</h2>");
-    sqlite3_str_appendall(out,"</article><article><small>今日支出</small><h2>");
-    if(user){
-        sqlite3_stmt *s=read_json("select $model->>'today'",summary);
-        sqlite3_step(s);
-        money(out,sqlite3_column_double(s,0));
-        sqlite3_finalize(s);
-    }else sqlite3_str_appendall(out,"登入查看支出");
+    sqlite3_str_appendall(out,"</article><article><small>師大專屬 AI</small><h2><a href='#ai'>下一班校車幾點？</a>");
     sqlite3_str_appendall(out,"</h2></article></div>");
 }
 static void timetable(sqlite3_str *out){
@@ -134,49 +115,6 @@ static void timetable(sqlite3_str *out){
     sqlite3_finalize(s);
     sqlite3_str_appendall(out,"</div>");
 }
-static void expense_view(sqlite3_str *out,const char *summary,const char *result){
-    sqlite3_stmt *s=read_json("select $model->>'total'",summary);
-    sqlite3_step(s);
-    double total=sqlite3_column_double(s,0);
-    sqlite3_finalize(s);
-    sqlite3_str_appendall(out,"<article><small>本月總支出</small><div class='total'>");
-    money(out,total);
-    sqlite3_str_appendall(out,"</div><div class='breakdown'>");
-    s=read_json("select key,value from json_each($model,'$.categories')",summary);
-    while(sqlite3_step(s)==SQLITE_ROW){
-        sqlite3_str_appendall(out,"<div><span>");
-        text(out,col(s,0));
-        sqlite3_str_appendall(out,"</span><meter aria-label='");
-        text(out,col(s,0));
-        double amount=sqlite3_column_double(s,1);
-        sqlite3_str_appendf(out,"占比' min='0' max='%.17g' value='%.17g'></meter><b>",total,amount);
-        money(out,amount);
-        sqlite3_str_appendall(out,"</b></div>");
-    }
-    sqlite3_finalize(s);
-    sqlite3_str_appendall(out,"</div></article><div class='rows'>");
-    s=read_json("select value->>'id',value->>'$.data.date',value->>'$.data.category',value->>'$.data.title',"
-        "value->>'$.data.note',value->>'$.data.amount' from json_each($model,'$.rows') where value->>'kind'='expense'",result);
-    int count=0;
-    while(sqlite3_step(s)==SQLITE_ROW){
-        count++;
-        sqlite3_str_appendall(out,"<article class='bar'><div><small>");
-        text(out,col(s,1));
-        sqlite3_str_appendall(out," · ");
-        text(out,col(s,2));
-        sqlite3_str_appendall(out,"</small><h3>");
-        text(out,col(s,3));
-        sqlite3_str_appendall(out,"</h3>");
-        text(out,col(s,4));
-        sqlite3_str_appendall(out,"</div><div>");
-        money(out,sqlite3_column_double(s,5));
-        sqlite3_str_appendf(out," <button type='button' onclick='edit(%d)'>編輯</button></div></article>",sqlite3_column_int(s,0));
-    }
-    sqlite3_finalize(s);
-    if(!count)sqlite3_str_appendall(out,"<p class='empty'>這個月份還沒有符合的支出。</p>");
-    sqlite3_str_appendall(out,"</div>");
-}
-
 static void notices(sqlite3_str *out,const char *ids){
     sqlite3_stmt *s=read_json(
         "select r.id,r.uid=$u,data->>'type',data->>'status',data->>'date',data->>'title',"
@@ -285,7 +223,6 @@ void print_notices(const char *ids){
 static void login_gate(sqlite3_str *out,const char *page){
     static const struct {const char *key,*title,*icon,*headline,*description;} gates[]={
         {"course","個人課表","▦","建立自己的每週課表","登入後可安排上課時間、教室，並查看衝堂提醒。"},
-        {"expense","個人記帳","▤","開始記錄每一筆消費","登入後可依月份整理支出，查看各類別的消費金額。"},
         {"group","分組報告","▧","與組員一起規劃報告","登入後可加入專案、認領任務並更新進度。"}
     };
     for(size_t i=0;i<sizeof gates/sizeof gates[0];i++){
@@ -297,7 +234,7 @@ static void login_gate(sqlite3_str *out,const char *page){
     }
 }
 
-void print_views(const char *result,const char *summary,const char *next,const char *ids){
+void print_views(const char *result,const char *next,const char *ids){
     char *page=value("select coalesce($j->>'page','home')");
     sqlite3_str *out=sqlite3_str_new(db);
     time_t taipei=time(NULL)+28800;
@@ -310,14 +247,13 @@ void print_views(const char *result,const char *summary,const char *next,const c
     quote_html(nav);
     putchar(',');
     if(!user)login_gate(out,page);
-    if(!strcmp(page,"home"))home(out,summary,next);
+    if(!strcmp(page,"home"))home(out,next);
     if(user && !strcmp(page,"course")){
         record_filters(out,page);
         timetable(out);
     }
-    if(user && !strcmp(page,"expense")){
-        record_filters(out,page);
-        expense_view(out,summary,result);
+    if(!strcmp(page,"ai")){
+        append(out,"<section id='assistant'></section>");
     }
     if(!strcmp(page,"lost")){
         record_filters(out,page);

@@ -51,6 +51,7 @@ static void serve(int fd){
     }else{
         const char *name=NULL,*mime="text/html";
         if(!strcmp(path,"/"))name="web/index.html";
+        if(!strcmp(path,"/features/assistant.js")){name="web/features/assistant.js";mime="text/javascript";}
         if(!strcmp(path,"/app.js")){name="web/app.js";mime="text/javascript";}
         if(!strcmp(path,"/style.css")){name="web/style.css";mime="text/css";}
         if(!strcmp(path,"/vendor/leaflet.js")){name="web/vendor/leaflet.js";mime="text/javascript";}

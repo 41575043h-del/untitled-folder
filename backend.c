@@ -60,12 +60,12 @@ int main(void){
     char *result=value("select json_object('projects',(select json_group_array(json_object('id',p.id,'title',p.title,'code',p.code,'canDelete',exists(select 1 from project_owners o where o.pid=p.id and o.uid=$u),'completed',(select count(*) from tasks where pid=p.id and stage=2),'members',"
         "(select json_group_array(json_object('id',member.id,'name',member.name,'mine',member.id=$u)) "
         "from (select u.id,u.name from members roster join users u on u.id=roster.uid "
-        "where roster.pid=p.id order by u.name,u.id) member),'tasks',(select json_group_array(json_object('id',t.id,'title',t.title,'due',t.due,'stage',t.stage,'mine',t.owner=$u,'owner',(select name from users where id=t.owner))) from (select * from tasks where pid=p.id order by due,id) t))) from projects p join members m on m.pid=p.id where m.uid=$u),'user',(select name from users where id=$u),'rows',(select json_group_array(json_object('id',id,'mine',uid=$u,'kind',kind,'data',json(data))) from (select * from records where (uid=$u or kind='lost') and (kind!='expense' or ((data->>'date') like coalesce($j->>'month',strftime('%Y-%m','now','+8 hours'))||'%' and (coalesce($j->>'cat','')='' or data->>'category'=$j->>'cat'))) order by data->>'date' desc,data->>'start',id desc)))");
-    char *summary=expense_summary(),*next=next_course(),*ids=matching_notices();
-    printf("%s{\"expense\":%s,\"nextCourse\":%s,\"noticeIds\":%s,\"bus\":",JSON_HEADER,summary,next,ids);
+        "where roster.pid=p.id order by u.name,u.id) member),'tasks',(select json_group_array(json_object('id',t.id,'title',t.title,'due',t.due,'stage',t.stage,'mine',t.owner=$u,'owner',(select name from users where id=t.owner))) from (select * from tasks where pid=p.id order by due,id) t))) from projects p join members m on m.pid=p.id where m.uid=$u),'user',(select name from users where id=$u),'rows',(select json_group_array(json_object('id',id,'mine',uid=$u,'kind',kind,'data',json(data))) from (select * from records where (uid=$u or kind='lost') and kind!='expense' order by data->>'date' desc,data->>'start',id desc)))");
+    char *next=next_course(),*ids=matching_notices();
+    printf("%s{\"nextCourse\":%s,\"noticeIds\":%s,\"bus\":",JSON_HEADER,next,ids);
     print_bus(time(NULL));
     putchar(',');
-    print_views(result,summary,next,ids);
+    print_views(result,next,ids);
     printf(",%s",result+1);
     write_sql("commit");
     sqlite3_close(db);

@@ -14,6 +14,5 @@ void group_page(Html *out,const char *model);
 void food_page(Html *out);
 void record_filters(Html *out,const char *page);
 void print_form(void);
-extern const char *categories[6];
 extern const char *weekdays[7];
 #endif

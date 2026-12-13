@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pages=['home','course','expense','food','lost','group','bus'];
-let state={user:null,rows:[]},month,cat='',day,term='',noticeStatus='',noticeType='',mine=false;
+const pages=['home','course','ai','food','lost','group','bus'];
+let state={user:null,rows:[]},day,term='',noticeStatus='',noticeType='',mine=false;
 const page=()=>pages.includes(location.hash.slice(1).split('?')[0])?location.hash.slice(1).split('?')[0]:'home';
 async function requestData(payload,signal){
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal});
@@ -13,11 +13,11 @@ let revision=0,formRevision=0;
 async function api(payload={}){
  const version=++revision;
  const route=page();
- const result=await requestData({page:route,projectId,invite:inviteCode(),foodMode,meal,budget,walk,selected,radius,day,month,cat,term,mine,noticeType,noticeStatus,...payload});
+ const result=await requestData({page:route,projectId,invite:inviteCode(),foodMode,meal,budget,walk,selected,radius,day,term,mine,noticeType,noticeStatus,...payload});
  if(version!==revision)return;
  state=result;
  state.route=route;
- month??=state.month;
+
  day??=state.day;
 }
 async function reloadView(){

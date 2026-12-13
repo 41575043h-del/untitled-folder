@@ -4,6 +4,7 @@ function render(){
  const p=page();document.body.dataset.page=p;$('account').textContent=state.user?state.user+' · 登出':'登入／註冊';
  $('nav').innerHTML=state.nav;
  $('view').innerHTML=state.markup;
+ if(p==='ai')campusAssistant();
  if(p==='group'){
   projectId=state.projectId||0;
   if(projectId&&inviteCode())history.replaceState(null,'','#group');

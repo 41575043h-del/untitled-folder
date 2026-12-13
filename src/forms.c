@@ -14,10 +14,6 @@ static void option(Html *out,const char *label,const char *selected){
     append(out,"</option>");
 }
 
-static void category_options(Html *out,const char *selected){
-    for(int i=0;i<6;i++)option(out,categories[i],selected);
-}
-
 static void notice_types(Html *out,const char *selected){
     option(out,"遺失",selected);
     option(out,"拾獲",selected);
@@ -26,20 +22,6 @@ static void notice_types(Html *out,const char *selected){
 void record_filters(Html *out,const char *page){
     if(!strcmp(page,"course")){
         heading(out,"個人課表","edit()","＋ 新增課程");
-        return;
-    }
-    if(!strcmp(page,"expense")){
-        heading(out,"個人記帳","edit()","＋ 記一筆");
-        char *month=value("select coalesce($j->>'month',strftime('%Y-%m','now','+8 hours'))");
-        char *cat=value("select $j->>'cat'");
-        append(out,"<div class='filters'><input aria-label='月份' type='month' value='");
-        text(out,month);
-        append(out,"' onchange='month=this.value;reloadView()'><select aria-label='支出類別' "
-            "onchange='cat=this.value;reloadView()'><option value=''>全部類別</option>");
-        category_options(out,cat);
-        append(out,"</select></div>");
-        free(month);
-        free(cat);
         return;
     }
     heading(out,"失物招領","edit()","＋ 發布公告");
@@ -76,16 +58,6 @@ static void course_fields(Html *out,sqlite3_stmt *row){
     input(out,"教室","room","text",col(row,4),NULL);
 }
 
-static void expense_fields(Html *out,sqlite3_stmt *row){
-    input(out,"消費項目","title","text",col(row,0),NULL);
-    input(out,"金額（新台幣）","amount","number",col(row,1),"required min='1' step='1'");
-    append(out,"<label>支出類別<select name='category'>");
-    category_options(out,col(row,2));
-    append(out,"</select></label>");
-    input(out,"日期","date","date",col(row,3),NULL);
-    input(out,"備註","note","text",col(row,4),"");
-}
-
 static void lost_fields(Html *out,sqlite3_stmt *row){
     input(out,"物品名稱","title","text",col(row,0),NULL);
     append(out,"<label>公告類型<select name='type'>");
@@ -111,9 +83,6 @@ static void record_form(Html *out,const char *kind,int id){
         columns="coalesce(data->>'day',$j->>'day'),coalesce(data->>'start','09:00'),"
                 "coalesce(data->>'end','10:00'),data->>'room'";
         fields=course_fields;
-    }else if(!strcmp(kind,"expense")){
-        columns="data->>'amount',data->>'category',coalesce(data->>'date',date('now','+8 hours')),data->>'note'";
-        fields=expense_fields;
     }else if(!strcmp(kind,"lost")){
         columns="data->>'type',data->>'category',data->>'place',"
                 "coalesce(data->>'date',date('now','+8 hours')),data->>'note',data->>'status'";
