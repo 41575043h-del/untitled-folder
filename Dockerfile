@@ -5,7 +5,7 @@ COPY src/ /src/src/
 RUN cc -std=gnu11 -Wall -Wextra -O2 /src/backend.c /src/src/*.c -lsqlite3 -lcrypto -lm -o /tmp/daily
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends apache2 libsqlite3-0 libssl3 && rm -rf /var/lib/apt/lists/* && a2enmod cgid && a2disconf serve-cgi-bin
+RUN apt-get update && apt-get install -y --no-install-recommends apache2 libsqlite3-0 libssl3 && rm -rf /var/lib/apt/lists/* && a2dismod mpm_event && a2enmod mpm_prefork cgi && a2disconf serve-cgi-bin
 WORKDIR /app
 COPY --from=build /tmp/daily /app/api/daily
 COPY web/ /app/web/
