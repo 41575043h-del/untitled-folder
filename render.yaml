@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ntnu-daily
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /
+    disk:
+      name: daily-data
+      mountPath: /app/data
+      sizeGB: 1
