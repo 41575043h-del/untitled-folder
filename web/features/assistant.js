@@ -62,15 +62,27 @@ async function campusAnswer(q){
  return ['我目前能查校車、課表、失物、餐飲和分組報告。試試問「從和平到公館怎麼搭車？」'];
 }
 
-function campusAssistant(){
+function campusAssistant(cloud=Boolean(state.user&&state.aiReady)){
+ const history=[];
+ const enabled=state.user&&state.aiReady;
  const root=$('assistant');
  root.innerHTML=`<div class="bar"><h2>✦ 師大專屬 AI</h2><button id="clear-chat">清除對話</button></div>
- <article><small>本機問答 · 離開頁面即清除對話</small>
- <div role="log" id="chat-log"><p>嗨！今天想查什麼？我可以幫你查校車、課表、餐飲、失物和分組報告。</p></div>
- <div id="prompts"><button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button></div>
- <form id="ask-campus"><input aria-label="校園問題" maxlength="240" placeholder="輸入校園問題…" required autocomplete="off"><button class="primary">送出</button></form></article>`;
+ <article>
+ <div id="ai-mode"><button aria-pressed="${!cloud}">校園快查</button>
+ <button aria-pressed="${cloud}">ChatGPT</button></div>
+ <small id="ai-help">${cloud?'問題與最近 3 輪對話會送至 OpenAI。請勿輸入個資。回答可能有誤，校務資訊請以校方公告為準。':!state.aiReady?'ChatGPT 尚待管理員設定 API 金鑰，目前可使用校園快查。':!state.user?'登入後可使用 ChatGPT。校園快查免登入。':'校園快查使用站內資料，不會將問題送至 OpenAI。'} 切換模式或離開會清除對話。</small>
+ <div role="log" id="chat-log"><p>${cloud?'嗨，我是師大日常的 AI 助理。想規劃選課、準備報告，還是安排讀書進度？':'嗨！我可以幫你查校車、課表、餐飲、失物和分組報告。'}</p></div>
+ <div id="prompts">${cloud?'<button>怎麼安排大一選課？</button><button>幫我規劃分組報告</button><button>期中考怎麼準備？</button>':'<button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button>'}</div>
+ <form id="ask-campus"><input aria-label="校園問題" maxlength="800" placeholder="輸入校園問題…" required autocomplete="off"><button class="primary">送出</button></form></article>`;
  const form=$('ask-campus'),input=form.querySelector('input'),log=$('chat-log');
- $('clear-chat').onclick=campusAssistant;
+ $('clear-chat').onclick=()=>campusAssistant(cloud);
+ const [localButton,chatButton]=$('ai-mode').querySelectorAll('button');
+ localButton.onclick=()=>{if(cloud)campusAssistant(false)};
+ chatButton.disabled=!state.aiReady;
+ chatButton.onclick=()=>{
+  if(!enabled)return auth();
+  if(!cloud)campusAssistant(true);
+ };
  $('prompts').onclick=e=>{if(e.target.matches('button')&&!input.disabled){input.value=e.target.textContent;form.requestSubmit()}};
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -81,14 +93,23 @@ function campusAssistant(){
   log.append(mine,reply);log.scrollTop=log.scrollHeight;
   input.value='';input.disabled=form.querySelector('button').disabled=true;
   try{
-   const [answer,route,label]=await campusAnswer(q);
+   let answer,route,label;
+   if(cloud){
+    const context=history.slice(-3).join('\n').slice(-3000);
+    ({answer}=await requestData({op:'chat',question:q,history:context}));
+    history.push('學生：'+q+'\n助理：'+answer);
+   }else [answer,route,label]=await campusAnswer(q);
    reply.textContent=answer;
    if(route){
     const link=document.createElement('a');
     link.href='#'+route;link.textContent=label;
     reply.append(document.createElement('br'),link);
    }
-  }catch{reply.textContent='暫時無法取得資料，請稍後重試。'}
+  }catch(error){
+   reply.textContent=cloud&&error.message&&!/fetch|network|json/i.test(error.message)
+    ?error.message:'暫時無法取得資料，請稍後重試。';
+   input.value=q;
+  }
   log.scrollTop=log.scrollHeight;
   input.disabled=form.querySelector('button').disabled=false;
   input.focus({preventScroll:true});

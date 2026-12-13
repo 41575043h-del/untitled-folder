@@ -10,6 +10,8 @@ extern int user;
 void fail(int status,const char *message);
 char *value(const char *sql);
 void write_sql(const char *sql);
+int ai_ready(void);
+void ask_ai(void);
 void auth(int signup);
 void group_action(const char *op);
 void record_action(const char *op);

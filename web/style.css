@@ -140,3 +140,6 @@ nav a[href="#bus"] span {
 #prompts button{font-size:14px;padding:6px 10px;border-radius:20px;background:#fff5f6}
 #ask-campus{display:flex;gap:8px;margin-top:16px}
 #ask-campus input{min-width:0;flex:1}
+#ai-mode{display:flex;gap:6px;margin-bottom:12px}
+#ai-mode button[aria-pressed=true]{background:#72172b;color:#fff}
+#ai-mode button:disabled{opacity:.55;cursor:not-allowed}

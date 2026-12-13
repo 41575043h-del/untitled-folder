@@ -30,6 +30,7 @@ int main(void){
     }
     char *op=value("select $j->>'op'");
     if(*op && (!getenv("CONTENT_TYPE")||strncmp(getenv("CONTENT_TYPE"),"application/json",16)))fail(415,"需要 JSON 格式");
+    if(!strcmp(op,"chat")){ask_ai();return 0;}
     if(!strcmp(op,"form")){print_form();return 0;}
     if(!strcmp(op,"dining")){print_dining();return 0;}
     if(!strcmp(op,"nearby")){
@@ -65,6 +66,7 @@ int main(void){
     printf("%s{\"nextCourse\":%s,\"noticeIds\":%s,\"bus\":",JSON_HEADER,next,ids);
     print_bus(time(NULL));
     putchar(',');
+    printf("\"aiReady\":%s,",ai_ready()?"true":"false");
     print_views(result,next,ids);
     printf(",%s",result+1);
     write_sql("commit");

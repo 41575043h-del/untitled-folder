@@ -1,11 +1,11 @@
 FROM debian:bookworm-slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libsqlite3-dev libssl-dev && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libsqlite3-dev libssl-dev libcurl4-openssl-dev && rm -rf /var/lib/apt/lists/*
 COPY backend.c /src/backend.c
 COPY src/ /src/src/
-RUN cc -std=gnu11 -Wall -Wextra -O2 /src/backend.c /src/src/*.c -lsqlite3 -lcrypto -lm -o /tmp/daily
+RUN cc -std=gnu11 -Wall -Wextra -O2 /src/backend.c /src/src/*.c -lsqlite3 -lcurl -lcrypto -lm -o /tmp/daily
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends apache2 libsqlite3-0 libssl3 && rm -rf /var/lib/apt/lists/* && a2dismod mpm_event && a2enmod mpm_prefork cgi && a2disconf serve-cgi-bin
+RUN apt-get update && apt-get install -y --no-install-recommends apache2 libcurl4 ca-certificates libsqlite3-0 libssl3 && rm -rf /var/lib/apt/lists/* && a2dismod mpm_event && a2enmod mpm_prefork cgi && a2disconf serve-cgi-bin
 WORKDIR /app
 COPY --from=build /tmp/daily /app/api/daily
 COPY web/ /app/web/
