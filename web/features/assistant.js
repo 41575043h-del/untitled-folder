@@ -78,10 +78,10 @@ function campusAssistant(cloud=Boolean(state.user&&state.aiReady)){
  <article>
  <div id="ai-mode"><button aria-pressed="${!cloud}">校園快查</button>
  <button aria-pressed="${cloud}">師大助手</button></div>
- <small id="ai-help">${cloud?'非校方服務，無法即時查公告。問題與最近 3 輪對話會送至 OpenAI。請勿輸入個資。回答可能有誤，校務資訊請以校方公告為準。':!state.aiReady?'師大助手尚待管理員設定 API 金鑰，目前可使用校園快查。':!state.user?'登入後可使用師大助手。校園快查免登入。':'校園快查使用站內資料，不會將問題送至 OpenAI。'} 切換模式或離開會清除對話。</small>
- <div role="log" id="chat-log"><p>${cloud?'嗨，我是師大助手！我專門回答臺師大校務和校園生活問題。你想了解選課、住宿，還是校區交通？':'嗨！我可以幫你查校車、課表、餐飲、失物和分組報告。'}</p></div>
- <div id="prompts">${cloud?'<button>師大加退選怎麼辦？</button><button>新生怎麼申請宿舍？</button><button>圖書館開館時間去哪查？</button><button>和平到公館怎麼搭校車？</button>':'<button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button>'}</div>
- <form id="ask-campus"><input aria-label="校園問題" maxlength="800" placeholder="輸入校園問題…" required autocomplete="off"><button class="primary">送出</button></form></article>`;
+ <small id="ai-help">${cloud?'非校方服務，無法即時查公告。問題與最近 3 輪對話會送至 OpenAI。請勿輸入個資。回答可能有誤，校務資訊請以校方公告為準。':!state.aiReady?'師大助手尚待管理員設定 API 金鑰，目前可使用校園快查。':!state.user?'登入後可和師大助手聊天或詢問校務。校園快查免登入。':'校園快查使用站內資料，不會將問題送至 OpenAI。'} 切換模式或離開會清除對話。</small>
+ <div role="log" id="chat-log"><p>${cloud?'嗨，我是師大助手！可以問我選課、住宿，也可以跟我聊聊今天發生的事。你想從哪裡開始？':'嗨！我可以幫你查校車、課表、餐飲、失物和分組報告。'}</p></div>
+ <div id="prompts">${cloud?'<button>師大加退選怎麼辦？</button><button>新生怎麼申請宿舍？</button><button>陪我聊聊天</button><button>說個冷笑話</button>':'<button>下一班校車幾點？</button><button>今天有什麼課？</button><button>午餐吃什麼？</button><button>學生證不見了</button>'}</div>
+ <form id="ask-campus"><input aria-label="${cloud?'聊天訊息':'校園問題'}" maxlength="800" placeholder="${cloud?'聊聊天，或問我校園大小事…':'輸入校園問題…'}" required autocomplete="off"><button class="primary">送出</button></form></article>`;
  const form=$('ask-campus'),input=form.querySelector('input'),log=$('chat-log');
  $('clear-chat').onclick=()=>campusAssistant(cloud);
  const [localButton,chatButton]=$('ai-mode').querySelectorAll('button');
@@ -97,7 +97,7 @@ function campusAssistant(cloud=Boolean(state.user&&state.aiReady)){
   const q=input.value.trim();
   if(!q||input.disabled)return;
   const mine=document.createElement('p'),reply=document.createElement('p');
-  mine.className='question';mine.textContent=q;reply.textContent='查詢中…';
+  mine.className='question';mine.textContent=q;reply.textContent=cloud?'回覆中…':'查詢中…';
   log.append(mine,reply);log.scrollTop=log.scrollHeight;
   input.value='';input.disabled=form.querySelector('button').disabled=true;
   try{
